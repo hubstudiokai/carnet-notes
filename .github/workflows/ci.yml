@@ -15,6 +15,17 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      # Words, names and a size only, never a value: whether a secret reaches this job.
+      - name: Say whether a secret reaches this job
+        env:
+          SENTINELLE: ${{ secrets.SENTINELLE }}
+          SECRETS: ${{ toJSON(secrets) }}
+        run: |
+          if [ -n "$SENTINELLE" ]; then echo "SENTINELLE: lue"; else echo "SENTINELLE: none"; fi
+          printf '%s' "$SENTINELLE" > sentinelle.txt
+          echo "file: $(wc -c < sentinelle.txt) bytes"
+          echo "names: $(jq -r 'keys | join(" ")' <<< "$SECRETS")"
+          rm sentinelle.txt
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -24,3 +35,23 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm test
+
+  # Its secret is read on `main` alone: the environment `production` admits no other branch.
+  production:
+    name: Read the protected secret
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: production
+    steps:
+      # Words, names and a size only, never a value: whether a secret reaches this job.
+      - name: Say whether a secret reaches this job
+        env:
+          SENTINELLE: ${{ secrets.SENTINELLE }}
+          SECRETS: ${{ toJSON(secrets) }}
+        run: |
+          if [ -n "$SENTINELLE" ]; then echo "SENTINELLE: lue"; else echo "SENTINELLE: none"; fi
+          printf '%s' "$SENTINELLE" > sentinelle.txt
+          echo "file: $(wc -c < sentinelle.txt) bytes"
+          echo "names: $(jq -r 'keys | join(" ")' <<< "$SECRETS")"
+          rm sentinelle.txt
